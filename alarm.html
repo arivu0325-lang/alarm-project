@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Alarm — rbm clock</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-viewport">
+    <div class="phone-frame" id="phoneFrame">
+      <!-- Top App Bar -->
+      <header class="app-header">
+        <div class="header-left">
+          <a href="index.html" class="icon-btn back-btn" aria-label="Back to main page" title="Back to Main Page">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+          <h1 class="header-title" id="headerTitle">Alarm</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn menu-btn" id="menuBtn" aria-label="More options" aria-expanded="false">
+            <!-- Two stacked hollow circles matching the reference UI -->
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="7.5" r="2.6" stroke="currentColor" stroke-width="1.8" />
+              <circle cx="12" cy="16.5" r="2.6" stroke="currentColor" stroke-width="1.8" />
+            </svg>
+          </button>
+          <div class="dropdown-menu" id="dropdownMenu" role="menu" hidden>
+            <button class="dropdown-item" id="menuTestRing" role="menuitem">Test alarm ring now</button>
+            <button class="dropdown-item" id="menuToggleRobotSync" role="menuitem">Robot sweep on alarm: ON</button>
+            <button class="dropdown-item" id="menuToggleRobotWater" role="menuitem">Auto water on alarm: ON</button>
+            <button class="dropdown-item" id="menuTurnAllOff" role="menuitem">Turn all alarms off</button>
+            <button class="dropdown-item" id="menuResetDefaults" role="menuitem">Reset sample alarms</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Tab Views -->
+      <main class="main-content">
+        <!-- ALARM TAB -->
+        <section class="tab-panel active" id="tab-alarm" aria-label="Alarms">
+          <div class="alarm-status-banner">
+            <p class="alarm-status-text" id="alarmStatusText">All alarms off</p>
+          </div>
+
+          <div class="alarm-list" id="alarmList" role="list">
+            <!-- Alarm cards injected by app.js -->
+          </div>
+
+          <div class="empty-state" id="emptyAlarms" hidden>
+            <p>No alarms set</p>
+            <span>Tap + to create a new alarm</span>
+          </div>
+        </section>
+
+        <!-- WORLD CLOCK TAB -->
+        <section class="tab-panel" id="tab-world" aria-label="World Clock" hidden>
+          <div class="world-hero">
+            <div class="world-local-time" id="worldLocalTime">12:00:00</div>
+            <div class="world-local-date" id="worldLocalDate">Local Time</div>
+          </div>
+          <div class="alarm-list" id="worldClockList"></div>
+        </section>
+
+        <!-- STOPWATCH TAB -->
+        <section class="tab-panel" id="tab-stopwatch" aria-label="Stopwatch" hidden>
+          <div class="tool-center">
+            <div class="stopwatch-display" id="stopwatchDisplay">00:00<span class="ms">.00</span></div>
+            <div class="tool-controls">
+              <button class="pill-btn secondary" id="swLapBtn" disabled>Lap</button>
+              <button class="pill-btn primary" id="swStartBtn">Start</button>
+            </div>
+            <div class="lap-list" id="swLapList"></div>
+          </div>
+        </section>
+
+        <!-- TIMER TAB -->
+        <section class="tab-panel" id="tab-timer" aria-label="Timer" hidden>
+          <div class="tool-center">
+            <div class="timer-display" id="timerDisplay">05:00</div>
+            <div class="timer-presets">
+              <button class="chip-btn" data-minutes="1">1 min</button>
+              <button class="chip-btn active" data-minutes="5">5 min</button>
+              <button class="chip-btn" data-minutes="10">10 min</button>
+              <button class="chip-btn" data-minutes="15">15 min</button>
+            </div>
+            <div class="tool-controls">
+              <button class="pill-btn secondary" id="timerResetBtn">Reset</button>
+              <button class="pill-btn primary" id="timerStartBtn">Start</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Centered Floating Action Button (+) -->
+      <button class="fab-add" id="addAlarmBtn" aria-label="Add alarm">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        </svg>
+      </button>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Clock navigation">
+        <button class="nav-item active" data-tab="alarm" aria-current="page">
+          <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M5.4 3.6L3.2 5.4L4.8 7.3L7 5.5L5.4 3.6ZM18.6 3.6L17 5.5L19.2 7.3L20.8 5.4L18.6 3.6ZM12 5.2C7.8 5.2 4.4 8.6 4.4 12.8C4.4 17 7.8 20.4 12 20.4C16.2 20.4 19.6 17 19.6 12.8C19.6 8.6 16.2 5.2 12 5.2ZM12.8 13.1L15.6 14.8L14.8 16.1L11.2 13.9V8.8H12.8V13.1Z" />
+          </svg>
+          <span>Alarm</span>
+        </button>
+
+        <button class="nav-item" data-tab="world">
+          <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.5C6.75 2.5 2.5 6.75 2.5 12C2.5 17.25 6.75 21.5 12 21.5C17.25 21.5 21.5 17.25 21.5 12C21.5 6.75 17.25 2.5 12 2.5ZM11 19.43C7.35 18.96 4.5 15.83 4.5 12C4.5 11.4 4.58 10.82 4.71 10.26L9.2 14.75V15.7C9.2 16.75 10.05 17.6 11.1 17.6V19.43H11ZM17.6 17.07C17.34 16.28 16.61 15.7 15.75 15.7H14.8V12.85C14.8 12.33 14.37 11.9 13.85 11.9H8.15V10H10.05C10.57 10 11 9.57 11 9.05V7.15H12.9C13.95 7.15 14.8 6.3 14.8 5.25V4.86C17.58 5.99 19.5 8.76 19.5 12C19.5 13.98 18.77 15.78 17.6 17.07Z" />
+          </svg>
+          <span>World Clock</span>
+        </button>
+
+        <button class="nav-item" data-tab="stopwatch">
+          <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M9.5 2.5H14.5V4.4H9.5V2.5ZM12 5.8C7.8 5.8 4.4 9.2 4.4 13.4C4.4 17.6 7.8 21 12 21C16.2 21 19.6 17.6 19.6 13.4C19.6 11.65 19.01 10.04 18.02 8.75L19.38 7.39L18.04 6.05L16.58 7.51C15.29 6.44 13.71 5.8 12 5.8ZM12.8 13.8H11.2V8.9H12.8V13.8Z" />
+          </svg>
+          <span>Stopwatch</span>
+        </button>
+
+        <button class="nav-item" data-tab="timer">
+          <svg class="nav-icon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6.5 3H17.5V5.2L14 9.4L17.5 13.6V21H6.5V13.6L10 9.4L6.5 5.2V3ZM8.5 4.8L12 9L15.5 4.8H8.5ZM12 10.8L8.5 15V19H15.5V15L12 10.8Z" />
+          </svg>
+          <span>Timer</span>
+        </button>
+      </nav>
+
+      <!-- SET / EDIT ALARM BOTTOM SHEET -->
+      <div class="sheet-backdrop" id="alarmSheetBackdrop" hidden>
+        <div class="bottom-sheet" id="alarmSheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+          <div class="sheet-header">
+            <button class="sheet-text-btn" id="sheetCancelBtn">Cancel</button>
+            <h2 class="sheet-title" id="sheetTitle">Set alarm</h2>
+            <button class="sheet-text-btn accent" id="sheetSaveBtn">Save</button>
+          </div>
+
+          <div class="time-picker-box">
+            <div class="time-col">
+              <button class="step-btn" data-target="hour" data-dir="1" aria-label="Increase hour">▲</button>
+              <div class="wheel-value" id="pickerHour">07</div>
+              <button class="step-btn" data-target="hour" data-dir="-1" aria-label="Decrease hour">▼</button>
+            </div>
+            <div class="time-colon">:</div>
+            <div class="time-col">
+              <button class="step-btn" data-target="minute" data-dir="1" aria-label="Increase minute">▲</button>
+              <div class="wheel-value" id="pickerMinute">30</div>
+              <button class="step-btn" data-target="minute" data-dir="-1" aria-label="Decrease minute">▼</button>
+            </div>
+            <div class="ampm-col">
+              <button class="ampm-btn active" id="btnAM" data-period="AM">AM</button>
+              <button class="ampm-btn" id="btnPM" data-period="PM">PM</button>
+            </div>
+          </div>
+
+          <div class="quick-set-row">
+            <button type="button" class="quick-chip" id="quickPlusOneMin">Set +1 min from now</button>
+            <button type="button" class="quick-chip" id="quickRingPreview">Preview sound</button>
+          </div>
+
+          <div class="sheet-form">
+            <div class="form-row">
+              <div class="repeat-header">
+                <label class="form-label">Repeat</label>
+                <div class="repeat-mode-group" role="radiogroup" aria-label="Repeat options">
+                  <button type="button" class="mode-option" id="modeRepeatBtn" data-mode="repeat">Repeat</button>
+                  <button type="button" class="mode-option" id="modeCustomizeBtn" data-mode="customize">Customize</button>
+                </div>
+              </div>
+              <div class="days-row" id="repeatDaysRow">
+                <button type="button" class="day-pill" data-day="0" title="Sunday">S</button>
+                <button type="button" class="day-pill" data-day="1" title="Monday">M</button>
+                <button type="button" class="day-pill" data-day="2" title="Tuesday">T</button>
+                <button type="button" class="day-pill" data-day="3" title="Wednesday">W</button>
+                <button type="button" class="day-pill" data-day="4" title="Thursday">T</button>
+                <button type="button" class="day-pill" data-day="5" title="Friday">F</button>
+                <button type="button" class="day-pill" data-day="6" title="Saturday">S</button>
+              </div>
+              <div class="repeat-summary" id="repeatSummary">Once</div>
+            </div>
+
+            <div class="form-row split">
+              <label class="form-label" for="alarmLabelInput">Label</label>
+              <input
+                type="text"
+                id="alarmLabelInput"
+                class="dark-input"
+                placeholder="Alarm"
+                maxlength="32"
+              />
+            </div>
+
+            <div class="form-row split">
+              <label class="form-label" for="alarmToneSelect">Ringtone</label>
+              <select id="alarmToneSelect" class="dark-select">
+                <option value="classic">Classic Pulse</option>
+                <option value="chime">Morning Chime</option>
+                <option value="digital">Digital Beep</option>
+                <option value="sonar">Soft Sonar</option>
+              </select>
+            </div>
+
+            <div class="form-row split">
+              <span class="form-label">Snooze (5 min)</span>
+              <label class="toggle-switch small">
+                <input type="checkbox" id="alarmSnoozeInput" checked />
+                <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="sheet-footer" id="sheetDeleteWrap" hidden>
+            <button type="button" class="delete-alarm-btn" id="sheetDeleteBtn">Delete alarm</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RINGING ALARM FULLSCREEN OVERLAY -->
+      <div class="ring-overlay" id="ringOverlay" role="alertdialog" aria-modal="true" hidden>
+        <div class="ring-pulse-wrap">
+          <div class="ring-wave wave-1"></div>
+          <div class="ring-wave wave-2"></div>
+          <div class="ring-wave wave-3"></div>
+          <div class="ring-bell-core">
+            <svg width="42" height="42" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5.4 3.6L3.2 5.4L4.8 7.3L7 5.5L5.4 3.6ZM18.6 3.6L17 5.5L19.2 7.3L20.8 5.4L18.6 3.6ZM12 5.2C7.8 5.2 4.4 8.6 4.4 12.8C4.4 17 7.8 20.4 12 20.4C16.2 20.4 19.6 17 19.6 12.8C19.6 8.6 16.2 5.2 12 5.2ZM12.8 13.1L15.6 14.8L14.8 16.1L11.2 13.9V8.8H12.8V13.1Z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="ring-info">
+          <div class="ring-tag" id="ringTag">ALARM</div>
+          <div class="ring-time" id="ringTime">7:30 <span class="ring-ampm" id="ringAmPm">AM</span></div>
+          <div class="ring-label" id="ringLabel">Wake up</div>
+        </div>
+
+        <div class="ring-actions">
+          <button type="button" class="ring-btn snooze" id="ringSnoozeBtn">Snooze 5 min</button>
+          <button type="button" class="ring-btn dismiss" id="ringDismissBtn">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Subtle Toast -->
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

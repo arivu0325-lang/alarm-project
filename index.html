@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>rbm clock — Alarm &amp; Controller</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-viewport">
+    <div class="phone-frame">
+      <header class="app-header">
+        <div class="header-left">
+          <img src="logo.png" alt="rbm clock logo" class="header-app-logo" />
+          <h1 class="header-title">rbm clock</h1>
+        </div>
+        <button type="button" class="wifi-header-btn" id="wifiOpenBtn" aria-label="Open Wi-Fi settings">
+          <svg class="wifi-btn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M2.5 8.5C8.1 3.8 15.9 3.8 21.5 8.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M5.8 12.2C9.5 9 14.5 9 18.2 12.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <path d="M9.3 15.8C10.9 14.4 13.1 14.4 14.7 15.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <circle cx="12" cy="19" r="1.6" fill="currentColor" />
+          </svg>
+          <span class="wifi-btn-label" id="wifiBtnLabel">Wi-Fi</span>
+        </button>
+      </header>
+
+      <main class="main-content home-content">
+        <div class="home-clock-hero">
+          <div class="home-live-time" id="homeLiveTime">--:--</div>
+          <div class="home-live-date" id="homeLiveDate">Loading...</div>
+        </div>
+
+        <div class="home-actions-stack">
+          <a href="alarm.html" class="big-nav-card primary-card" id="goAlarmBtn">
+            <div class="big-card-icon accent-bg">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M5.4 3.6L3.2 5.4L4.8 7.3L7 5.5L5.4 3.6ZM18.6 3.6L17 5.5L19.2 7.3L20.8 5.4L18.6 3.6ZM12 5.2C7.8 5.2 4.4 8.6 4.4 12.8C4.4 17 7.8 20.4 12 20.4C16.2 20.4 19.6 17 19.6 12.8C19.6 8.6 16.2 5.2 12 5.2ZM12.8 13.1L15.6 14.8L14.8 16.1L11.2 13.9V8.8H12.8V13.1Z" />
+              </svg>
+            </div>
+            <div class="big-card-text">
+              <span class="big-card-title">Alarm Page</span>
+              <span class="big-card-sub" id="homeAlarmSummary">Set &amp; manage alarms</span>
+            </div>
+            <svg class="big-card-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+
+          <a href="controller.html" class="big-nav-card" id="goControllerBtn">
+            <div class="big-card-icon neutral-bg">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 7H14M18 7H20M14 7C14 8.65685 15.3431 10 17 10C18.6569 10 20 8.65685 20 7C20 5.34315 18.6569 4 17 4C15.3431 4 14 5.34315 14 7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                <path d="M4 17H6M10 17H20M6 17C6 18.6569 7.34315 20 9 20C10.6569 20 12 18.6569 12 17C12 15.3431 10.6569 14 9 14C7.34315 14 6 15.3431 6 17Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div class="big-card-text">
+              <span class="big-card-title">Controller Page</span>
+              <span class="big-card-sub" id="homeControllerSummary">Water pump, hand &amp; direction controls</span>
+            </div>
+            <svg class="big-card-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+        </div>
+      </main>
+
+      <!-- WI-FI PANEL OVERLAY (Black Theme matching reference layout) -->
+      <div class="sheet-backdrop" id="wifiSheetBackdrop" hidden>
+        <div class="bottom-sheet wifi-panel-dark" role="dialog" aria-modal="true" aria-labelledby="wifiSheetTitle">
+          <!-- Top Bar: Back Arrow + Wi-Fi + Toggle -->
+          <div class="wifi-panel-header">
+            <div class="wifi-panel-title-wrap">
+              <button type="button" class="icon-btn wifi-back-btn" id="wifiCloseBtn" aria-label="Close Wi-Fi">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M19 12H5M11 6L5 12L11 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+              <h2 class="wifi-panel-title" id="wifiSheetTitle">Wi-Fi</h2>
+            </div>
+            <label class="toggle-switch small wifi-master-toggle" aria-label="Toggle Wi-Fi">
+              <input type="checkbox" id="wifiPowerToggle" checked />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            </label>
+          </div>
+
+          <!-- Scrollable Body -->
+          <div class="wifi-panel-body">
+            <!-- Connected Network Card -->
+            <div id="wifiCurrentWrap" hidden>
+              <div class="wifi-connected-card" id="wifiCurrentCard"></div>
+            </div>
+
+            <!-- Available Networks List (Real / Original Hotspots Only) -->
+            <div id="wifiListWrap" class="wifi-available-list">
+              <div class="wifi-list" id="wifiNetworkList"></div>
+            </div>
+
+            <!-- More Wi-Fi Settings Drawer (Host IP / Join Hidden SSID / Static IP) -->
+            <div id="wifiMoreDrawer" class="wifi-more-drawer" hidden>
+              <div class="wifi-more-title">Host IP &amp; Manual Network</div>
+              <div class="wifi-ip-bar">
+                <input
+                  type="text"
+                  id="wifiServerIpInput"
+                  class="dark-input wifi-ip-input"
+                  placeholder="Host IP (e.g. 192.168.0.36:3000)"
+                  aria-label="Host IP address"
+                />
+                <button type="button" class="wifi-action-btn" id="wifiServerIpBtn">Connect IP</button>
+              </div>
+              <div class="wifi-more-sep"></div>
+              <input
+                type="text"
+                id="wifiCustomSsidInput"
+                class="dark-input full-width-input"
+                placeholder="Hidden network name (SSID)"
+                maxlength="32"
+              />
+              <input
+                type="password"
+                id="wifiPasswordInput"
+                class="dark-input full-width-input"
+                placeholder="Password (leave blank if open)"
+                maxlength="64"
+              />
+              <div class="wifi-static-ip-grid">
+                <input
+                  type="text"
+                  id="wifiStaticIpInput"
+                  class="dark-input full-width-input"
+                  placeholder="Static IP (optional)"
+                  maxlength="15"
+                />
+                <input
+                  type="text"
+                  id="wifiGatewayInput"
+                  class="dark-input full-width-input"
+                  placeholder="Gateway (optional)"
+                  maxlength="15"
+                />
+              </div>
+              <div class="wifi-connect-actions">
+                <button type="button" class="pill-btn secondary" id="wifiOtherCancel">Close</button>
+                <button type="button" class="pill-btn primary" id="wifiOtherSubmit">Connect</button>
+              </div>
+            </div>
+
+            <div id="wifiOffState" class="empty-state" style="padding:48px 16px;" hidden>
+              <p>Wi-Fi is turned off</p>
+              <span>Turn Wi-Fi on to view original nearby hotspots</span>
+            </div>
+          </div>
+
+          <!-- Bottom Footer Bar: More Wi-Fi settings + Refresh icon -->
+          <div class="wifi-panel-footer">
+            <button type="button" class="wifi-more-btn" id="wifiMoreBtn">More Wi-Fi settings</button>
+            <div class="wifi-footer-right">
+              <span class="wifi-scan-label" id="wifiScanStatus"></span>
+              <button type="button" class="icon-btn wifi-refresh-btn" id="wifiScanBtn" aria-label="Refresh Wi-Fi networks" title="Refresh">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M20 11A8 8 0 0 0 6.3 5.3L4 7.6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 3.5V7.6H8.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M4 13A8 8 0 0 0 17.7 18.7L20 16.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M20 20.5V16.4H15.9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>

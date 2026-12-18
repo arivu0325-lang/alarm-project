@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Controller — rbm clock</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-viewport">
+    <div class="phone-frame">
+      <header class="app-header">
+        <div class="header-left">
+          <a href="index.html" class="icon-btn back-btn" aria-label="Back to main page" title="Back to Main Page">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </a>
+          <h1 class="header-title">Controller</h1>
+        </div>
+        <a href="alarm.html" class="header-link-pill">Alarm Page</a>
+      </header>
+
+      <main class="main-content controller-content">
+        <!-- ESP32 Robot Wi-Fi Connection Card -->
+        <section class="controller-card esp-conn-card">
+          <div class="ctrl-section-head">
+            <span class="ctrl-title">ESP32 Robot (ROBOT AlARM)</span>
+            <span class="ctrl-badge" id="espConnBadge">192.168.4.1</span>
+          </div>
+          <div class="wifi-ip-bar">
+            <input
+              type="text"
+              id="espIpInput"
+              class="dark-input wifi-ip-input"
+              value="192.168.4.1"
+              placeholder="ESP32 IP (default 192.168.4.1)"
+              aria-label="ESP32 Robot IP address"
+            />
+            <button type="button" class="wifi-action-btn" id="espPingBtn">Connect</button>
+          </div>
+        </section>
+
+        <!-- Water Pump Settings Card (in place of Robo Status) -->
+        <section class="controller-card">
+          <div class="ctrl-section-head">
+            <span class="ctrl-title">Water Pump Settings</span>
+            <span class="ctrl-badge" id="waterStatusBadge">OFF</span>
+          </div>
+
+          <div class="robo-horizontal-controls">
+            <button type="button" class="robo-btn pump-on-btn" id="btnPumpOn">Pump ON</button>
+            <button type="button" class="robo-btn" id="btnPumpOff">Pump OFF</button>
+          </div>
+
+          <div class="water-timing-grid">
+            <div class="water-input-box">
+              <label class="telemetry-label" for="pumpOnSec">ON time (sec)</label>
+              <input type="number" id="pumpOnSec" class="dark-input full-width-input" min="0.1" max="3600" step="0.1" value="1" />
+            </div>
+            <div class="water-input-box">
+              <label class="telemetry-label" for="pumpOffSec">OFF time (sec)</label>
+              <input type="number" id="pumpOffSec" class="dark-input full-width-input" min="0.1" max="3600" step="0.1" value="1" />
+            </div>
+          </div>
+
+          <div class="robo-horizontal-controls">
+            <button type="button" class="robo-btn primary-robo" id="btnWaterStart">Auto Water Start</button>
+            <button type="button" class="robo-btn" id="btnWaterStop">Stop</button>
+          </div>
+        </section>
+
+        <!-- Robo Hand Card (Servo 1) -->
+        <section class="controller-card">
+          <div class="ctrl-section-head">
+            <span class="ctrl-title">Robo Hand (Servo 1)</span>
+            <span class="ctrl-badge" id="autoHandBadge">OFF</span>
+          </div>
+          <div class="water-timing-grid">
+            <div class="water-input-box">
+              <label class="telemetry-label" for="handFromAngle">Hand from (0°)</label>
+              <input type="number" id="handFromAngle" class="dark-input full-width-input" min="0" max="180" step="1" value="0" />
+            </div>
+            <div class="water-input-box">
+              <label class="telemetry-label" for="handToAngle">To (90°)</label>
+              <input type="number" id="handToAngle" class="dark-input full-width-input" min="0" max="180" step="1" value="45" />
+            </div>
+          </div>
+          <div class="robo-vertical-controls">
+            <button type="button" class="robo-btn primary-robo" id="btnAutoHand" aria-pressed="false" aria-label="Auto hand up and down">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 3L8 7H11V17H8L12 21L16 17H13V7H16L12 3Z" fill="currentColor" />
+              </svg>
+              <span>Auto</span>
+            </button>
+          </div>
+          <div class="ctrl-field">
+            <div class="ctrl-field-head">
+              <label class="form-label" for="handAngleSlider">Hand Angle</label>
+              <span class="ctrl-value" id="handAngleVal">0°</span>
+            </div>
+            <input type="range" id="handAngleSlider" class="dark-range" min="0" max="45" step="1" value="0" />
+          </div>
+          <div class="ctrl-field">
+            <div class="ctrl-field-head">
+              <label class="form-label" for="speed1Slider">Hand Speed</label>
+              <span class="ctrl-value" id="speed1Val">10 ms/deg</span>
+            </div>
+            <input type="range" id="speed1Slider" class="dark-range" min="5" max="50" step="1" value="10" />
+          </div>
+        </section>
+
+        <!-- Robo Direction Card (Servo 2) -->
+        <section class="controller-card">
+          <div class="ctrl-section-head">
+            <span class="ctrl-title">Robo Direction (Servo 2)</span>
+            <span class="ctrl-badge" id="autoDirBadge">OFF</span>
+          </div>
+          <div class="water-timing-grid">
+            <div class="water-input-box">
+              <label class="telemetry-label" for="dirFromAngle">Robo movement (0°)</label>
+              <input type="number" id="dirFromAngle" class="dark-input full-width-input" min="0" max="180" step="1" value="30" />
+            </div>
+            <div class="water-input-box">
+              <label class="telemetry-label" for="dirToAngle">To (90°)</label>
+              <input type="number" id="dirToAngle" class="dark-input full-width-input" min="0" max="180" step="1" value="165" />
+            </div>
+          </div>
+          <div class="robo-vertical-controls">
+            <button type="button" class="robo-btn" id="btnAutoDir" aria-pressed="false" aria-label="Auto right and left">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M3 12L7 8V11H17V8L21 12L17 16V13H7V16L3 12Z" fill="currentColor" />
+              </svg>
+              <span>Auto</span>
+            </button>
+          </div>
+          <div class="ctrl-field">
+            <div class="ctrl-field-head">
+              <label class="form-label" for="dirAngleSlider">Base Angle</label>
+              <span class="ctrl-value" id="dirAngleVal">130°</span>
+            </div>
+            <input type="range" id="dirAngleSlider" class="dark-range" min="0" max="180" step="1" value="130" />
+          </div>
+          <div class="ctrl-field">
+            <div class="ctrl-field-head">
+              <label class="form-label" for="speed2Slider">Base Speed</label>
+              <span class="ctrl-value" id="speed2Val">10 ms/deg</span>
+            </div>
+            <input type="range" id="speed2Slider" class="dark-range" min="5" max="50" step="1" value="10" />
+          </div>
+        </section>
+
+        <button type="button" class="pill-btn secondary reset-robo-btn" id="btnRoboReset">Home Position (0°)</button>
+      </main>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="controller.js"></script>
+</body>
+</html>

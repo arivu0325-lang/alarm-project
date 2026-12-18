@@ -1,0 +1,9 @@
+{
+  "appId": "com.duff.clockrobohub",
+  "appName": "rbm clock",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  }
+}

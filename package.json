@@ -1,0 +1,17 @@
+{
+  "name": "clock-robo-hub",
+  "version": "1.0.0",
+  "description": "Alarm, Robo Controller, and Wi-Fi Manager",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "node server.js",
+    "electron": "electron .",
+    "build:www": "node scripts/copy-www.js",
+    "cap:sync": "node scripts/copy-www.js && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4"
+  }
+}
