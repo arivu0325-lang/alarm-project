@@ -65,6 +65,47 @@
     return (/^https?:\/\//i.test(rawIp) ? rawIp : `http://${rawIp}`).replace(/\/+$/, "");
   }
 
+  function getNativeAlarmPlugin() {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AlarmNative) {
+      return window.Capacitor.Plugins.AlarmNative;
+    }
+    return null;
+  }
+
+  function getEspConfig() {
+    let espIp = "192.168.4.1";
+    try {
+      espIp = localStorage.getItem(ESP_IP_KEY) || "192.168.4.1";
+    } catch (_) {}
+    const handMin = Math.round(loadNumberPref(ESP_HAND_MIN_KEY, 0, 0, 180));
+    const handMax = Math.round(loadNumberPref(ESP_HAND_MAX_KEY, 45, 0, 180));
+    const dirMin = Math.round(loadNumberPref(ESP_DIR_MIN_KEY, 30, 0, 180));
+    const dirMax = Math.round(loadNumberPref(ESP_DIR_MAX_KEY, 165, 0, 180));
+    const waterOn = loadNumberPref(ESP_WATER_ON_KEY, 1, 0.1, 3600);
+    const waterOff = loadNumberPref(ESP_WATER_OFF_KEY, 1, 0.1, 3600);
+    return {
+      espIp,
+      robotSync: robotAlarmSync,
+      robotWater: robotAlarmWater,
+      handMin: Math.min(handMin, handMax),
+      handMax: Math.max(handMin, handMax),
+      dirMin: Math.min(dirMin, dirMax),
+      dirMax: Math.max(dirMin, dirMax),
+      waterOn,
+      waterOff
+    };
+  }
+
+  function syncNativeAlarms() {
+    const plugin = getNativeAlarmPlugin();
+    if (!plugin) return;
+    const cfg = getEspConfig();
+    plugin.syncAlarms({
+      alarmsJson: JSON.stringify(alarms),
+      ...cfg
+    }).catch(() => {});
+  }
+
   function sendEspAlarmCommand(pathAndQuery) {
     fetch(`${getEspAlarmBase()}${pathAndQuery}`, { mode: "no-cors", cache: "no-store" }).catch(() => {});
   }
@@ -259,6 +300,7 @@
     } catch (_) {
       // ignore storage errors
     }
+    syncNativeAlarms();
   }
 
   // ---------------- Time Helpers ----------------
@@ -629,7 +671,7 @@
   });
 
   // ---------------- Ringing Overlay ----------------
-  function triggerAlarmRing(alarm, isSnooze = false) {
+  function triggerAlarmRing(alarm, isSnooze = false, options = {}) {
     if (activeRingingAlarm) return;
     activeRingingAlarm = alarm;
 
@@ -640,32 +682,50 @@
     ringSnoozeBtn.hidden = alarm.snooze === false;
 
     ringOverlay.hidden = false;
+
+    const nativePlugin = getNativeAlarmPlugin();
+    if (nativePlugin) {
+      if (!options.fromNative) {
+        nativePlugin.startNativeAlarm({
+          id: alarm.id || "alarm",
+          label: alarm.label || "Alarm",
+          snooze: alarm.snooze !== false,
+          isSnooze,
+          audioEnabled: true
+        }).catch(() => {});
+      }
+      return;
+    }
+
     ringtone.startLoop(alarm.tone || "classic");
 
     if (robotAlarmSync) {
-      const minDeg = Math.round(loadNumberPref(ESP_HAND_MIN_KEY, 0, 0, 180));
-      const maxDeg = Math.round(loadNumberPref(ESP_HAND_MAX_KEY, 45, 0, 180));
-      const dirMin = Math.round(loadNumberPref(ESP_DIR_MIN_KEY, 30, 0, 180));
-      const dirMax = Math.round(loadNumberPref(ESP_DIR_MAX_KEY, 165, 0, 180));
-      startAlarmRobotSweep(
-        Math.min(minDeg, maxDeg),
-        Math.max(minDeg, maxDeg),
-        Math.min(dirMin, dirMax),
-        Math.max(dirMin, dirMax)
-      );
+      const cfg = getEspConfig();
+      startAlarmRobotSweep(cfg.handMin, cfg.handMax, cfg.dirMin, cfg.dirMax);
     }
     if (robotAlarmWater) {
-      const onSec = loadNumberPref(ESP_WATER_ON_KEY, 1, 0.1, 3600);
-      const offSec = loadNumberPref(ESP_WATER_OFF_KEY, 1, 0.1, 3600);
-      sendEspAlarmCommand(`/water?state=on&on=${encodeURIComponent(onSec)}&off=${encodeURIComponent(offSec)}`);
+      const cfg = getEspConfig();
+      sendEspAlarmCommand(`/water?state=on&on=${encodeURIComponent(cfg.waterOn)}&off=${encodeURIComponent(cfg.waterOff)}`);
     }
   }
 
-  function stopRinging() {
+  function stopRinging(mode = "dismiss", fromNative = false) {
     ringtone.stop();
     ringOverlay.hidden = true;
     activeRingingAlarm = null;
     stopAlarmSoftwareSweeps();
+
+    const nativePlugin = getNativeAlarmPlugin();
+    if (nativePlugin) {
+      if (!fromNative) {
+        if (mode === "snooze") {
+          nativePlugin.snoozeActiveAlarm().catch(() => {});
+        } else {
+          nativePlugin.dismissActiveAlarm().catch(() => {});
+        }
+      }
+      return;
+    }
 
     if (robotAlarmSync) {
       sendEspAlarmCommand("/sweep?id=1&state=off");
@@ -686,18 +746,20 @@
       saveAlarms();
       renderAlarms();
     }
-    stopRinging();
+    stopRinging("dismiss", false);
   });
 
   ringSnoozeBtn.addEventListener("click", () => {
     if (!activeRingingAlarm) return;
     const snoozed = activeRingingAlarm;
-    snoozeQueue.push({
-      alarmId: snoozed.id,
-      alarmSnapshot: { ...snoozed },
-      triggerAt: Date.now() + 5 * 60 * 1000
-    });
-    stopRinging();
+    if (!getNativeAlarmPlugin()) {
+      snoozeQueue.push({
+        alarmId: snoozed.id,
+        alarmSnapshot: { ...snoozed },
+        triggerAt: Date.now() + 5 * 60 * 1000
+      });
+    }
+    stopRinging("snooze", false);
     updateStatusBanner();
     showToast("Snoozed for 5 minutes");
   });
@@ -786,6 +848,7 @@
       robotAlarmSync = !robotAlarmSync;
       saveBoolPref(ESP_ALARM_SYNC_KEY, robotAlarmSync);
       syncRobotMenuLabels();
+      syncNativeAlarms();
       showToast(`Robot sweep on alarm ${robotAlarmSync ? "enabled" : "disabled"}`);
     });
   }
@@ -795,6 +858,7 @@
       robotAlarmWater = !robotAlarmWater;
       saveBoolPref(ESP_ALARM_WATER_KEY, robotAlarmWater);
       syncRobotMenuLabels();
+      syncNativeAlarms();
       showToast(`Water spray on alarm ${robotAlarmWater ? "enabled" : "disabled"}`);
     });
   }
@@ -1019,6 +1083,79 @@
     renderTimer();
   });
 
+  async function syncFromNativeState() {
+    const nativePlugin = getNativeAlarmPlugin();
+    if (!nativePlugin) return;
+    try {
+      const state = await nativePlugin.getActiveAlarmState();
+      if (state && state.lastDismissedId) {
+        const found = alarms.find((a) => a.id === state.lastDismissedId);
+        if (found && (!found.days || found.days.length === 0)) {
+          found.enabled = false;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
+          renderAlarms();
+        }
+      }
+      if (state && state.active && !activeRingingAlarm) {
+        const match = alarms.find((a) => a.id === state.id) || {
+          id: state.id || "native_alarm",
+          hour24: new Date().getHours(),
+          minute: new Date().getMinutes(),
+          days: [],
+          label: state.label || "Alarm",
+          tone: "classic",
+          snooze: state.snooze !== false
+        };
+        triggerAlarmRing(match, Boolean(state.isSnooze), { fromNative: true });
+      }
+    } catch (_) {}
+  }
+
+  function initNativeAlarms() {
+    const nativePlugin = getNativeAlarmPlugin();
+    if (!nativePlugin) return;
+
+    nativePlugin.requestAlarmPermissions().catch(() => {});
+    syncNativeAlarms();
+    syncFromNativeState();
+
+    nativePlugin.addListener("alarmRing", (data) => {
+      const match = alarms.find((a) => a.id === data.id) || {
+        id: data.id || "native_alarm",
+        hour24: new Date().getHours(),
+        minute: new Date().getMinutes(),
+        days: [],
+        label: data.label || "Alarm",
+        tone: "classic",
+        snooze: true
+      };
+      triggerAlarmRing(match, Boolean(data.isSnooze), { fromNative: true });
+    });
+
+    nativePlugin.addListener("alarmDismissed", (data) => {
+      if (data && data.id) {
+        const found = alarms.find((a) => a.id === data.id);
+        if (found && (!found.days || found.days.length === 0)) {
+          found.enabled = false;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(alarms));
+          renderAlarms();
+        }
+      }
+      stopRinging("dismiss", true);
+    });
+
+    nativePlugin.addListener("alarmSnoozed", () => {
+      stopRinging("snooze", true);
+      showToast("Snoozed for 5 minutes");
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) syncFromNativeState();
+    });
+    window.addEventListener("focus", syncFromNativeState);
+  }
+
   // Initial render
   renderAlarms();
+  initNativeAlarms();
 })();

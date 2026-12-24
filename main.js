@@ -49,6 +49,7 @@
   let isScanning = false;
   let isConnecting = false;
   let espReachable = false;
+  let espProbeInFlight = false;
   let autoTriedRobotWifi = false;
   let toastTimeout = null;
   let customHostBaseUrl = loadSavedHostUrl();
@@ -624,41 +625,84 @@
     connectWifi(ssid, pass, pass.length > 0, false, staticIp, gateway);
   });
 
-  async function probeEspHotspot() {
-    let espIp = "192.168.4.1";
+  function syncNativeAlarmsOnStart() {
+    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AlarmNative;
+    if (!plugin || typeof plugin.syncAlarms !== "function") return;
     try {
-      espIp = localStorage.getItem(ESP_IP_KEY) || "192.168.4.1";
+      const alarmsJson = localStorage.getItem(ALARM_STORAGE_KEY) || "[]";
+      let hasEnabled = false;
+      try {
+        const parsed = JSON.parse(alarmsJson);
+        hasEnabled = Array.isArray(parsed) && parsed.some((a) => a && a.enabled);
+      } catch (_) {}
+      const espIp = localStorage.getItem(ESP_IP_KEY) || "192.168.4.1";
+      const robotSync = localStorage.getItem("duff_esp32_alarm_sync_v1") !== "0";
+      const robotWater = localStorage.getItem("duff_esp32_alarm_water_v2") !== "0";
+      const handMin = parseInt(localStorage.getItem("duff_esp32_hand_min_v1") || "0", 10);
+      const handMax = parseInt(localStorage.getItem("duff_esp32_hand_max_v1") || "45", 10);
+      const dirMin = parseInt(localStorage.getItem("duff_esp32_dir_min_v1") || "30", 10);
+      const dirMax = parseInt(localStorage.getItem("duff_esp32_dir_max_v1") || "165", 10);
+      const waterOn = parseFloat(localStorage.getItem("duff_esp32_water_on_v1") || "1");
+      const waterOff = parseFloat(localStorage.getItem("duff_esp32_water_off_v1") || "1");
+      plugin.syncAlarms({
+        alarmsJson,
+        espIp,
+        robotSync,
+        robotWater,
+        handMin: Number.isFinite(handMin) ? handMin : 0,
+        handMax: Number.isFinite(handMax) ? handMax : 45,
+        dirMin: Number.isFinite(dirMin) ? dirMin : 30,
+        dirMax: Number.isFinite(dirMax) ? dirMax : 165,
+        waterOn: Number.isFinite(waterOn) && waterOn >= 0.1 ? waterOn : 1,
+        waterOff: Number.isFinite(waterOff) && waterOff >= 0.1 ? waterOff : 1,
+      }).catch(() => {});
+      if (hasEnabled && typeof plugin.requestAlarmPermissions === "function") {
+        plugin.requestAlarmPermissions().catch(() => {});
+      }
     } catch (_) {}
-    const base = (/^https?:\/\//i.test(espIp) ? espIp : `http://${espIp}`).replace(/\/+$/, "");
+  }
 
-    let online = false;
+  async function probeEspHotspot() {
+    if (espProbeInFlight || document.hidden) return;
+    espProbeInFlight = true;
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 1600);
-      await fetch(`${base}/`, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
-      clearTimeout(timer);
-      online = true;
-    } catch (_) {
-      online = false;
-    }
+      let espIp = "192.168.4.1";
+      try {
+        espIp = localStorage.getItem(ESP_IP_KEY) || "192.168.4.1";
+      } catch (_) {}
+      const base = (/^https?:\/\//i.test(espIp) ? espIp : `http://${espIp}`).replace(/\/+$/, "");
 
-    const becameOnline = online && !espReachable;
-    espReachable = online;
+      let online = false;
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 1200);
+        await fetch(`${base}/`, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+        clearTimeout(timer);
+        online = true;
+      } catch (_) {
+        online = false;
+      }
 
-    if (controllerSummaryEl) {
-      controllerSummaryEl.textContent = online
-        ? `Connected to ${espIp} · Ready`
-        : "Water pump, hand & direction controls";
-    }
+      const becameOnline = online && !espReachable;
+      espReachable = online;
 
-    if (online && !connectedSsid) {
-      connectedSsid = "ROBOT AlARM";
-      connectedIp = espIp;
-      renderWifiHeaderButton();
-    }
+      if (controllerSummaryEl) {
+        controllerSummaryEl.textContent = online
+          ? `Connected to ${espIp} · Ready`
+          : "Water pump, hand & direction controls";
+      }
 
-    if (becameOnline) {
-      showToast(`Auto-connected to ${espIp}`);
+      if (online && !connectedSsid) {
+        connectedSsid = "ROBOT AlARM";
+        connectedIp = espIp;
+        renderWifiHeaderButton();
+      }
+
+      if (becameOnline) {
+        showToast(`Auto-connected to ${espIp}`);
+      }
+    } finally {
+      espProbeInFlight = false;
     }
   }
 
@@ -666,13 +710,23 @@
   updateClock();
   updateSummary();
   renderWifiHeaderButton();
+  syncNativeAlarmsOnStart();
   if (!needsTransport()) {
     scanRealNetworks();
   }
   probeEspHotspot();
-  window.addEventListener("online", probeEspHotspot);
-  window.addEventListener("focus", probeEspHotspot);
-  setInterval(updateClock, 1000);
+  window.addEventListener("online", () => { if (!document.hidden) probeEspHotspot(); });
+  window.addEventListener("focus", () => { if (!document.hidden) probeEspHotspot(); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      updateClock();
+      updateSummary();
+      probeEspHotspot();
+    }
+  });
+  setInterval(() => {
+    if (!document.hidden) updateClock();
+  }, 1000);
   setInterval(() => {
     if (!document.hidden) probeEspHotspot();
   }, 4000);

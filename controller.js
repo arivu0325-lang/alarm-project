@@ -74,12 +74,42 @@
     return withProto.replace(/\/+$/, "");
   }
 
+  function syncNativeAlarmSettings() {
+    const plugin = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AlarmNative;
+    if (!plugin || typeof plugin.syncAlarms !== "function") return;
+    try {
+      const alarmsJson = localStorage.getItem("duff_alarm_ui_v2") || "[]";
+      const espIp = localStorage.getItem(ESP_IP_KEY) || "192.168.4.1";
+      const robotSync = localStorage.getItem("duff_esp32_alarm_sync_v1") !== "0";
+      const robotWater = localStorage.getItem("duff_esp32_alarm_water_v2") !== "0";
+      const handMin = parseInt(localStorage.getItem(ESP_HAND_MIN_KEY) || "0", 10);
+      const handMax = parseInt(localStorage.getItem(ESP_HAND_MAX_KEY) || "45", 10);
+      const dirMin = parseInt(localStorage.getItem(ESP_DIR_MIN_KEY) || "30", 10);
+      const dirMax = parseInt(localStorage.getItem(ESP_DIR_MAX_KEY) || "165", 10);
+      const waterOn = parseFloat(localStorage.getItem(ESP_WATER_ON_KEY) || "1");
+      const waterOff = parseFloat(localStorage.getItem(ESP_WATER_OFF_KEY) || "1");
+      plugin.syncAlarms({
+        alarmsJson,
+        espIp,
+        robotSync,
+        robotWater,
+        handMin: Number.isFinite(handMin) ? handMin : 0,
+        handMax: Number.isFinite(handMax) ? handMax : 45,
+        dirMin: Number.isFinite(dirMin) ? dirMin : 30,
+        dirMax: Number.isFinite(dirMax) ? dirMax : 165,
+        waterOn: Number.isFinite(waterOn) && waterOn >= 0.1 ? waterOn : 1,
+        waterOff: Number.isFinite(waterOff) && waterOff >= 0.1 ? waterOff : 1,
+      }).catch(() => {});
+    } catch (_) {}
+  }
+
   function saveEspIp() {
     const clean = espIpInput.value.trim() || "192.168.4.1";
     espIpInput.value = clean;
     try {
       localStorage.setItem(ESP_IP_KEY, clean);
     } catch (_) {}
+    syncNativeAlarmSettings();
   }
 
   function showToast(msg) {
@@ -115,15 +145,20 @@
   }
 
   async function testEspConnection(silent = false) {
-    if (espProbeInFlight) return;
+    if (espProbeInFlight || (silent && document.hidden)) return;
     espProbeInFlight = true;
     saveEspIp();
     if (!silent) setConnBadge("Checking...", false);
     const base = getEspBaseUrl();
+    const probeTimeoutMs = silent ? 1000 : 1800;
+    let statusTimedOut = false;
 
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 1800);
+      const timer = setTimeout(() => {
+        statusTimedOut = true;
+        ctrl.abort();
+      }, probeTimeoutMs);
       const res = await fetch(`${base}/status`, { cache: "no-store", signal: ctrl.signal });
       clearTimeout(timer);
       if (res.ok) {
@@ -178,14 +213,16 @@
 
     const wasOffline = !espConnected;
     let reachable = false;
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 1800);
-      await fetch(`${base}/`, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
-      clearTimeout(timer);
-      reachable = true;
-    } catch (_) {
-      reachable = false;
+    if (!statusTimedOut) {
+      try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), probeTimeoutMs);
+        await fetch(`${base}/`, { mode: "no-cors", cache: "no-store", signal: ctrl.signal });
+        clearTimeout(timer);
+        reachable = true;
+      } catch (_) {
+        reachable = false;
+      }
     }
 
     espConnected = reachable;
@@ -351,6 +388,7 @@
       localStorage.setItem(maxKey, String(maxDeg));
     } catch (_) {}
     syncAllAngleBounds();
+    syncNativeAlarmSettings();
     return { minDeg, maxDeg };
   }
 
@@ -541,6 +579,7 @@
       localStorage.setItem(ESP_WATER_ON_KEY, String(onSec));
       localStorage.setItem(ESP_WATER_OFF_KEY, String(offSec));
     } catch (_) {}
+    syncNativeAlarmSettings();
   }
 
   pumpOnSec.addEventListener("change", () => {
@@ -586,8 +625,8 @@
   });
 
   // Auto-connect & reconnect whenever 192.168.4.1 comes online
-  window.addEventListener("online", () => testEspConnection(true));
-  window.addEventListener("focus", () => testEspConnection(true));
+  window.addEventListener("online", () => { if (!document.hidden) testEspConnection(true); });
+  window.addEventListener("focus", () => { if (!document.hidden) testEspConnection(true); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) testEspConnection(true);
   });
